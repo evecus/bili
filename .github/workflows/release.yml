@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -50,20 +50,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: |
-          if [ -n "$VERSION_NAME" ]; then
-            NAME="bili-v${VERSION_NAME}.apk"
-          else
-            NAME="bili-release.apk"
-          fi
-          cp app/build/outputs/apk/release/app-release.apk "$NAME"
-          echo "APK=$NAME" >> "$GITHUB_ENV"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-apk
-          path: ${{ env.APK }}
+        run: cp app/build/outputs/apk/release/*.apk bili-release.apk
 
       - name: Attach to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -71,11 +58,11 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Bili ${{ github.ref_name }}
-          files: ${{ env.APK }}
+          files: bili-release.apk
       
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test
           prerelease: true
-          files: ${{ env.APK }}
+          files: bili-release.apk
