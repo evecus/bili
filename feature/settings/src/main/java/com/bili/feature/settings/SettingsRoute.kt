@@ -1,5 +1,6 @@
 package com.bili.feature.settings
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,7 +76,21 @@ fun SettingsRoute(
                     Text("默认开启弹幕")
                 }
                 Text("字号 ${"%.1f".format(settings.danmakuScale)}x")
-                Slider(value = settings.danmakuScale, onValueChange = viewModel::setDanmakuScale, valueRange = 0.6f..1.6f)
+                Slider(value = settings.danmakuScale, onValueChange = viewModel::setDanmakuScale, valueRange = 0.5f..2.5f)
+                Text("显示行数 ${settings.danmakuLines} 行")
+                Slider(
+                    value = settings.danmakuLines.toFloat(),
+                    onValueChange = { viewModel.setDanmakuLines(it.roundToInt()) },
+                    valueRange = 1f..10f,
+                    steps = 8,
+                )
+                Text("顶边距 ${settings.danmakuTopMargin}dp")
+                Slider(
+                    value = settings.danmakuTopMargin.toFloat(),
+                    onValueChange = { viewModel.setDanmakuTopMargin(it.roundToInt()) },
+                    valueRange = 0f..120f,
+                    steps = 23,
+                )
                 Text("不透明度 ${"%.0f".format(settings.danmakuOpacity * 100)}%")
                 Slider(value = settings.danmakuOpacity, onValueChange = viewModel::setDanmakuOpacity, valueRange = 0.2f..1f)
             }

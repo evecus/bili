@@ -116,7 +116,8 @@ data class DanmakuConfig(
     val enabled: Boolean = true,
     val opacity: Float = 1f,
     val scale: Float = 1f,
-    val area: Float = 0.75f,
+    val lines: Int = 3,
+    val topMargin: Int = 0, // dp
     val speed: Float = 1f,
     val blockWords: Set<String> = emptySet(),
 )

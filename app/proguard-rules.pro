@@ -39,3 +39,8 @@
 # ===== 保留崩溃堆栈可读性（行号/源文件）=====
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# ===== DanmakuFlameMaster =====
+-keep class master.flame.danmaku.** { *; }
+-keep class tv.cjump.jni.** { *; }
+-dontwarn tv.cjump.jni.**

@@ -27,5 +27,7 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:model"))
+    // api：DanmakuCanvasView 继承自库中的 DanmakuView，使用方需要可见
+    api(libs.danmakuflamemaster)
     implementation(libs.kotlinx.coroutines.android)
 }

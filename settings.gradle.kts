@@ -17,6 +17,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // DanmakuFlameMaster 0.9.25 只发布在 JCenter（Maven Central 最高 0.3.8）
+        maven {
+            url = uri("https://jcenter.bintray.com/")
+            content { includeGroup("com.github.ctiao") }
+        }
     }
 }
 

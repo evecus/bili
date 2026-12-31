@@ -1,5 +1,8 @@
 package com.bili.feature.player
 
+import kotlin.math.roundToInt
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.displayCutout
@@ -306,14 +309,16 @@ fun PlayerRoute(
             )
             // 弹幕层
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(top = danmakuConfig.topMargin.dp),
                 factory = { DanmakuCanvasView(it) },
                 update = { view ->
+                    view.positionProvider = { viewModel.player.currentPosition }
+                    view.playingProvider = { viewModel.player.isPlaying }
+                    view.speedProvider = { viewModel.speed.value }
+                    view.applyConfig(danmakuConfig)
                     view.submit(danmaku)
-                    view.config = danmakuConfig
-                    view.positionProvider = { positionMs }
-                    view.speedProvider = { speed }
                 },
+                onRelease = { it.release() },
             )
             // 字幕
             val currentCue = viewModel.currentSubtitle(positionMs)
@@ -756,7 +761,10 @@ fun PlayerRoute(
                     shape = MaterialTheme.shapes.medium,
                     shadowElevation = 8.dp,
                 ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text("弹幕设置", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
@@ -769,7 +777,21 @@ fun PlayerRoute(
                         Slider(
                             value = danmakuConfig.scale,
                             onValueChange = viewModel::setDanmakuScale,
-                            valueRange = 0.6f..1.6f,
+                            valueRange = 0.5f..2.5f,
+                        )
+                        Text("显示行数 ${danmakuConfig.lines} 行")
+                        Slider(
+                            value = danmakuConfig.lines.toFloat(),
+                            onValueChange = { viewModel.setDanmakuLines(it.roundToInt()) },
+                            valueRange = 1f..10f,
+                            steps = 8,
+                        )
+                        Text("顶边距 ${danmakuConfig.topMargin}dp")
+                        Slider(
+                            value = danmakuConfig.topMargin.toFloat(),
+                            onValueChange = { viewModel.setDanmakuTopMargin(it.roundToInt()) },
+                            valueRange = 0f..120f,
+                            steps = 23,
                         )
                         Text("不透明度 ${"%.0f".format(danmakuConfig.opacity * 100)}%")
                         Slider(

@@ -23,6 +23,8 @@ data class AppSettings(
     val danmakuEnabled: Boolean = true,
     val danmakuOpacity: Float = 1f,
     val danmakuScale: Float = 1f,
+    val danmakuLines: Int = 3,
+    val danmakuTopMargin: Int = 0,
     val defaultQuality: Int = 80,
     val autoPlay: Boolean = true,
     val darkMode: Int = 0, // 0 跟随系统, 1 浅色, 2 深色
@@ -37,6 +39,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         val DANMAKU_ENABLED = booleanPreferencesKey("danmaku_enabled")
         val DANMAKU_OPACITY = floatPreferencesKey("danmaku_opacity")
         val DANMAKU_SCALE = floatPreferencesKey("danmaku_scale")
+        val DANMAKU_LINES = intPreferencesKey("danmaku_lines")
+        val DANMAKU_TOP_MARGIN = intPreferencesKey("danmaku_top_margin")
         val DEFAULT_QUALITY = intPreferencesKey("default_quality")
         val AUTO_PLAY = booleanPreferencesKey("auto_play")
         val DARK_MODE = intPreferencesKey("dark_mode")
@@ -49,6 +53,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
                 danmakuEnabled = prefs[Keys.DANMAKU_ENABLED] ?: true,
                 danmakuOpacity = prefs[Keys.DANMAKU_OPACITY] ?: 1f,
                 danmakuScale = prefs[Keys.DANMAKU_SCALE] ?: 1f,
+                danmakuLines = prefs[Keys.DANMAKU_LINES] ?: 3,
+                danmakuTopMargin = prefs[Keys.DANMAKU_TOP_MARGIN] ?: 0,
                 defaultQuality = prefs[Keys.DEFAULT_QUALITY] ?: 80,
                 autoPlay = prefs[Keys.AUTO_PLAY] ?: true,
                 darkMode = prefs[Keys.DARK_MODE] ?: 0,
@@ -63,6 +69,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
                     danmakuEnabled = prefs[Keys.DANMAKU_ENABLED] ?: true,
                     danmakuOpacity = prefs[Keys.DANMAKU_OPACITY] ?: 1f,
                     danmakuScale = prefs[Keys.DANMAKU_SCALE] ?: 1f,
+                    danmakuLines = prefs[Keys.DANMAKU_LINES] ?: 3,
+                    danmakuTopMargin = prefs[Keys.DANMAKU_TOP_MARGIN] ?: 0,
                     defaultQuality = prefs[Keys.DEFAULT_QUALITY] ?: 80,
                     autoPlay = prefs[Keys.AUTO_PLAY] ?: true,
                     darkMode = prefs[Keys.DARK_MODE] ?: 0,
@@ -72,6 +80,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             prefs[Keys.DANMAKU_ENABLED] = next.danmakuEnabled
             prefs[Keys.DANMAKU_OPACITY] = next.danmakuOpacity
             prefs[Keys.DANMAKU_SCALE] = next.danmakuScale
+            prefs[Keys.DANMAKU_LINES] = next.danmakuLines
+            prefs[Keys.DANMAKU_TOP_MARGIN] = next.danmakuTopMargin
             prefs[Keys.DEFAULT_QUALITY] = next.defaultQuality
             prefs[Keys.AUTO_PLAY] = next.autoPlay
             prefs[Keys.DARK_MODE] = next.darkMode

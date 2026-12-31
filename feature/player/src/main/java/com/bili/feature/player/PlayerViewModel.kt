@@ -165,6 +165,8 @@ class PlayerViewModel @Inject constructor(
                 enabled = settings.danmakuEnabled,
                 opacity = settings.danmakuOpacity,
                 scale = settings.danmakuScale,
+                lines = settings.danmakuLines,
+                topMargin = settings.danmakuTopMargin,
             )
         viewModelScope.launch {
             _loading.value = true
@@ -316,10 +318,28 @@ class PlayerViewModel @Inject constructor(
         persistDanmaku()
     }
 
+    fun setDanmakuLines(lines: Int) {
+        _danmakuConfig.value = _danmakuConfig.value.copy(lines = lines)
+        persistDanmaku()
+    }
+
+    fun setDanmakuTopMargin(dp: Int) {
+        _danmakuConfig.value = _danmakuConfig.value.copy(topMargin = dp)
+        persistDanmaku()
+    }
+
     private fun persistDanmaku() {
         viewModelScope.launch {
             val c = _danmakuConfig.value
-            settingsRepository.update { it.copy(danmakuEnabled = c.enabled, danmakuScale = c.scale, danmakuOpacity = c.opacity) }
+            settingsRepository.update {
+                it.copy(
+                    danmakuEnabled = c.enabled,
+                    danmakuScale = c.scale,
+                    danmakuOpacity = c.opacity,
+                    danmakuLines = c.lines,
+                    danmakuTopMargin = c.topMargin,
+                )
+            }
         }
     }
 
