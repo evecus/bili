@@ -1,5 +1,11 @@
 package com.bili.feature.live
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,6 +111,7 @@ fun LivePlayerRoute(
         }
     }
     FullscreenEffect(fullscreen)
+    BackHandler(enabled = fullscreen) { fullscreen = false }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Box(
@@ -123,11 +130,17 @@ fun LivePlayerRoute(
                     }
                 },
                 update = { it.player = viewModel.player.exoPlayer },
+                onRelease = { it.player = null },
             )
             // 顶部返回浮层
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(horizontal = 4.dp),
             ) {
                 IconButton(onClick = { if (fullscreen) fullscreen = false else onBack() }) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = Color.White)

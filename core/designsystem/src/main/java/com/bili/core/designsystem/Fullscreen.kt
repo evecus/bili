@@ -1,5 +1,12 @@
 package com.bili.core.designsystem
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import android.view.WindowManager
+import android.os.Build
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -28,7 +35,15 @@ fun ImmersiveEffect(enabled: Boolean) {
     val activity = LocalContext.current.findActivity()
     DisposableEffect(enabled) {
         val window = activity?.window
+        var oldCutoutMode: Int? = null
         if (enabled && window != null) {
+            // 允许画面延伸进刘海/挖孔区域，避免该处露出浅色窗口底色
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val attrs = window.attributes
+                oldCutoutMode = attrs.layoutInDisplayCutoutMode
+                attrs.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                window.attributes = attrs
+            }
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
@@ -36,6 +51,12 @@ fun ImmersiveEffect(enabled: Boolean) {
         }
         onDispose {
             window?.let { w ->
+                val mode = oldCutoutMode
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && mode != null) {
+                    val attrs = w.attributes
+                    attrs.layoutInDisplayCutoutMode = mode
+                    w.attributes = attrs
+                }
                 WindowCompat.getInsetsController(w, w.decorView).show(WindowInsetsCompat.Type.systemBars())
             }
         }
@@ -43,16 +64,22 @@ fun ImmersiveEffect(enabled: Boolean) {
 }
 
 /**
- * 横屏副作用：进入时锁定传感器横屏，退出（enabled 变 false 或页面销毁）恢复系统默认方向。
- * 仅横屏全屏启用；竖屏全屏绝不调用。
+ * 横屏副作用：enabled 时锁定传感器横屏（左右两个横向都可）；主动退出时转回竖屏；
+ * 离开页面时恢复系统默认方向。仅横屏全屏启用。
  */
 @Composable
 fun LandscapeEffect(enabled: Boolean) {
     val activity = LocalContext.current.findActivity()
-    DisposableEffect(enabled) {
+    var wasEnabled by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
         if (enabled) {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else if (wasEnabled) {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
+        wasEnabled = enabled
+    }
+    DisposableEffect(activity) {
         onDispose {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }

@@ -1,5 +1,11 @@
 package com.bili.feature.player
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -199,6 +205,14 @@ fun PlayerRoute(
     var fullscreen by rememberSaveable { mutableIntStateOf(0) }
     val portraitFullscreen = fullscreen == 1 && !landscape
     val immersive = fullscreen != 0 || landscape
+    // 返回时是否先退出全屏（平板横持时的普通浏览不拦截返回）
+    val canExitFullscreen = fullscreen != 0 || (landscape && configuration.smallestScreenWidthDp < 600)
+    fun exitFullscreen() {
+        fullscreen = 0
+        // 手动旋转进入的横屏也要能退回竖屏
+        if (landscape) context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+    BackHandler(enabled = canExitFullscreen) { exitFullscreen() }
 
     // 视频控制层显隐 + 自动隐藏（对齐官方：3.5s 无操作收起）
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
@@ -257,15 +271,17 @@ fun PlayerRoute(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Color.White),
+                .background(if (immersive) Color.Black else Color.White),
     ) {
         Box(
             modifier =
-                if (immersive) {
-                    Modifier.fillMaxWidth().fillMaxHeight()
-                } else {
-                    Modifier.fillMaxWidth().aspectRatio(16f / 9f)
-                },
+                (
+                    if (immersive) {
+                        Modifier.fillMaxWidth().fillMaxHeight()
+                    } else {
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                    }
+                ).background(Color.Black),
         ) {
             // 播放器画面
             AndroidView(
@@ -286,6 +302,7 @@ fun PlayerRoute(
                             AspectRatioFrameLayout.RESIZE_MODE_FIT
                         }
                 },
+                onRelease = { it.player = null },
             )
             // 弹幕层
             AndroidView(
@@ -363,10 +380,11 @@ fun PlayerRoute(
                             .background(
                                 Brush.verticalGradient(listOf(Color(0x66000000), Color.Transparent)),
                             )
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                             .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack@{ if (fullscreen != 0 || landscape) fullscreen = 0 else onBack() }) {
+                    IconButton(onClick = { if (canExitFullscreen) exitFullscreen() else onBack() }) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "返回",
@@ -418,6 +436,7 @@ fun PlayerRoute(
                             .background(
                                 Brush.verticalGradient(listOf(Color.Transparent, Color(0x88000000))),
                             )
+                            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                             .padding(horizontal = 12.dp),
                 ) {
                     Spacer(Modifier.height(20.dp))
@@ -502,7 +521,7 @@ fun PlayerRoute(
                                 modifier = Modifier.clickable { showQualityMenu = true },
                             )
                             Spacer(Modifier.width(6.dp))
-                            IconButton(onClick = { fullscreen = 0 }) {
+                            IconButton(onClick = { exitFullscreen() }) {
                                 Icon(
                                     Icons.Rounded.FullscreenExit,
                                     contentDescription = "退出全屏",
@@ -539,7 +558,7 @@ fun PlayerRoute(
                             }
                             IconButton(onClick = {
                                 // 同步请求横屏：立即设置方向，避免 Compose effect 调度延迟导致部分设备不旋转
-                                context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                                 fullscreen = 2
                             }) {
                                 Icon(
@@ -587,6 +606,7 @@ fun PlayerRoute(
                             Modifier
                                 .align(Alignment.BottomStart)
                                 .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -677,7 +697,7 @@ fun PlayerRoute(
                                         .padding(horizontal = 6.dp, vertical = 3.dp),
                             )
                             IconButton(onClick = {
-                                context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                                context.findActivity()?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                                 fullscreen = 2
                             }) {
                                 Icon(

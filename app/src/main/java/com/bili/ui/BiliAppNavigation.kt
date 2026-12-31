@@ -1,6 +1,17 @@
 package com.bili.ui
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.PermanentDrawerSheet
 import android.app.Activity
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +43,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.PermanentNavigationDrawer
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,87 +101,87 @@ fun BiliAppNavigation(settings: AppSettings) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    when (widthClass) {
-        WindowWidthSizeClass.Compact -> {
-            Scaffold(
-                bottomBar = {
-                    if (currentRoute in rootNavs.map { it.route }) {
-                        // 官方样式：白色底、选中粉色图标+文字、无 pill 指示
-                        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                            rootNavs.forEach { item ->
-                                val selected = currentRoute == item.route
-                                val tint = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.onSurfaceVariant
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { navController.navigateSingleTop(item.route) },
-                                    icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = item.label, tint = tint) },
-                                    label = { Text(item.label, color = tint, fontSize = 11.sp) },
-                                    colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
-                                )
-                            }
-                        }
-                    }
-                },
-            ) { padding ->
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                    BiliNavHost(navController, settings, widthClass, showHomeTopBar = true)
-                }
-            }
-        }
-        WindowWidthSizeClass.Medium -> {
-            Scaffold { _ ->
-                Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                    NavigationRail(
-                        header = {
-                            SideHeaderVertical(
-                                onMy = { navController.navigateSingleTop("my") },
-                                onSearch = { navController.navigate("search") },
-                            )
-                        },
-                    ) {
-                        Spacer(Modifier.weight(1f))
-                        rootNavs.forEach { item ->
-                            NavigationRailItem(
-                                selected = currentRoute == item.route,
-                                onClick = { navController.navigateSingleTop(item.route) },
-                                icon = { Icon(if (currentRoute == item.route) item.selectedIcon else item.icon, contentDescription = item.label) },
-                                label = { Text(item.label) },
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        BiliNavHost(navController, settings, widthClass, showHomeTopBar = false)
-                    }
-                }
-            }
-        }
-        else -> {
-            PermanentNavigationDrawer(
-                drawerContent = {
-                    ModalDrawerSheet(modifier = Modifier.width(220.dp)) {
-                        SideHeaderVertical(
-                            onMy = { navController.navigateSingleTop("my") },
-                            onSearch = { navController.navigate("search") },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Spacer(Modifier.height(8.dp))
-                        rootNavs.forEach { item ->
-                            NavigationDrawerItem(
-                                label = { Text(item.label) },
-                                selected = currentRoute == item.route,
-                                onClick = { navController.navigateSingleTop(item.route) },
-                                icon = { Icon(if (currentRoute == item.route) item.selectedIcon else item.icon, contentDescription = item.label) },
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            )
-                        }
-                    }
+    // 播放页独占整个窗口，不显示任何导航栏
+    val isPlayerPage = isPlayerRoute(currentRoute)
+    val compact = widthClass == WindowWidthSizeClass.Compact
+    val showBottomBar = compact && currentRoute in rootNavs.map { it.route }
+
+    // 注意：横竖屏切换会改变 widthClass。BiliNavHost 必须始终处在同一组合位置，
+    // 否则播放页会被销毁重建（停止播放、方向锁被还原，屏幕又转回竖屏）。
+    Row(
+        Modifier
+            .fillMaxSize()
+            .then(if (compact) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars)),
+    ) {
+        if (!isPlayerPage && widthClass == WindowWidthSizeClass.Medium) {
+            NavigationRail(
+                header = {
+                    SideHeaderVertical(
+                        onMy = { navController.navigateSingleTop("my") },
+                        onSearch = { navController.navigate("search") },
+                    )
                 },
             ) {
-                Scaffold { _ ->
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
-                        BiliNavHost(navController, settings, widthClass, showHomeTopBar = false)
+                Spacer(Modifier.weight(1f))
+                rootNavs.forEach { item ->
+                    NavigationRailItem(
+                        selected = currentRoute == item.route,
+                        onClick = { navController.navigateSingleTop(item.route) },
+                        icon = { Icon(if (currentRoute == item.route) item.selectedIcon else item.icon, contentDescription = item.label) },
+                        label = { Text(item.label) },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
+        if (!isPlayerPage && widthClass == WindowWidthSizeClass.Expanded) {
+            PermanentDrawerSheet(modifier = Modifier.width(220.dp)) {
+                SideHeaderVertical(
+                    onMy = { navController.navigateSingleTop("my") },
+                    onSearch = { navController.navigate("search") },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(Modifier.height(8.dp))
+                rootNavs.forEach { item ->
+                    NavigationDrawerItem(
+                        label = { Text(item.label) },
+                        selected = currentRoute == item.route,
+                        onClick = { navController.navigateSingleTop(item.route) },
+                        icon = { Icon(if (currentRoute == item.route) item.selectedIcon else item.icon, contentDescription = item.label) },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        if (showBottomBar) {
+                            WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        } else {
+                            WindowInsets.systemBars
+                        },
+                    ),
+            ) {
+                BiliNavHost(navController, settings, widthClass, showHomeTopBar = compact)
+            }
+            if (showBottomBar) {
+                // 官方样式：白色底、选中粉色图标+文字、无 pill 指示
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    rootNavs.forEach { item ->
+                        val selected = currentRoute == item.route
+                        val tint = if (selected) Color(0xFFFB7299) else MaterialTheme.colorScheme.onSurfaceVariant
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navController.navigateSingleTop(item.route) },
+                            icon = { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = item.label, tint = tint) },
+                            label = { Text(item.label, color = tint, fontSize = 11.sp) },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
+                        )
                     }
                 }
             }
@@ -216,7 +224,14 @@ private fun BiliNavHost(
     widthClass: WindowWidthSizeClass,
     showHomeTopBar: Boolean,
 ) {
-    NavHost(navController = navController, startDestination = "home") {
+    // 视频画面是 SurfaceView（独立图层），不会跟随淡入淡出，过渡期间会残留在下一页上。
+    // 因此进出播放页时不做过渡动画；其余页面保持默认的淡入淡出。
+    NavHost(
+        navController = navController,
+        startDestination = "home",
+        enterTransition = { if (involvesPlayer()) EnterTransition.None else fadeIn(tween(700)) },
+        exitTransition = { if (involvesPlayer()) ExitTransition.None else fadeOut(tween(700)) },
+    ) {
         composable("home") {
             HomeRoute(
                 widthClass = widthClass,
@@ -319,6 +334,12 @@ private fun BiliNavHost(
         }
     }
 }
+
+private fun isPlayerRoute(route: String?): Boolean =
+    route?.startsWith("player/") == true || route?.startsWith("live_player/") == true
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.involvesPlayer(): Boolean =
+    isPlayerRoute(initialState.destination.route) || isPlayerRoute(targetState.destination.route)
 
 private fun NavController.navigateSingleTop(route: String) {
     navigate(route) {
